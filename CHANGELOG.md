@@ -9,7 +9,7 @@ All notable changes to Layerpack, called Acropolis until 0.3.1. The format follo
 System packages install again on Debian base images that are more than a week old.
 
 - **`apt-get update` no longer fails with `Release file ... is expired`.** The `ruby`, `python` and `debian:trixie-slim` images bring package lists that expire after a week. Layerpack unpacked them with the time of the build, so apt asked the mirror for changes since then, got none and kept the expired lists. The files of an image keep the date they have in it, as with Docker. This stopped every Ruby and Elixir build that installs packages, and Python builds with system libraries. The details are in decision D31.
-- A home that keeps its files between builds still has images unpacked by an earlier version. Remove the `rootfs` folder of the home, with no build running, or pull a newer base image.
+- A home that keeps its files between builds still has images unpacked by an earlier version. Remove the `rootfs` folder of the home, or the one in `LAYERPACK_ROOTFS`, with no build running, or pull a newer base image.
 
 ## [0.6.0](https://github.com/olimpiacloud/layerpack/releases/tag/v0.6.0) - 2026-12-25
 

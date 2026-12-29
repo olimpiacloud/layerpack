@@ -436,6 +436,7 @@ impl<R: Read> TarReader<R> {
         let mut pax_path: Option<String> = None;
         let mut pax_link: Option<String> = None;
         let mut pax_size: Option<u64> = None;
+        let mut pax_mtime: Option<u64> = None;
         let mut gnu_long_name: Option<String> = None;
         let mut gnu_long_link: Option<String> = None;
         loop {
@@ -470,6 +471,7 @@ impl<R: Read> TarReader<R> {
                                     "path" => pax_path = Some(v),
                                     "linkpath" => pax_link = Some(v),
                                     "size" => pax_size = v.parse().ok(),
+                                    "mtime" => pax_mtime = v.split('.').next().and_then(|secs| secs.parse().ok()),
                                     _ => {}
                                 }
                             }
@@ -502,7 +504,7 @@ impl<R: Read> TarReader<R> {
             let mode = parse_num(&h[100..108]) as u32;
             let uid = parse_num(&h[108..116]) as u32;
             let gid = parse_num(&h[116..124]) as u32;
-            let mtime = parse_num(&h[136..148]);
+            let mtime = pax_mtime.take().unwrap_or_else(|| parse_num(&h[136..148]));
             let kind = match flag {
                 b'0' | 0 | b'7' => Kind::File,
                 b'5' => Kind::Dir,
