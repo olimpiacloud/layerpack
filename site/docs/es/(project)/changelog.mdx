@@ -7,6 +7,13 @@ description: >-
 
 El original está en [`CHANGELOG.md`](https://github.com/olimpiacloud/layerpack/blob/main/CHANGELOG.md), en inglés. Hasta la 0.3.1 Layerpack se llamó Acropolis.
 
+## [0.6.1](https://github.com/olimpiacloud/layerpack/releases/tag/v0.6.1) - 2026-12-29
+
+Los paquetes del sistema se instalan de nuevo sobre imágenes base de Debian con más de una semana.
+
+- **`apt-get update` ya no falla con `Release file ... is expired`.** Las imágenes `ruby`, `python` y `debian:trixie-slim` traen listas de paquetes que vencen a la semana. Layerpack las desempaquetaba con la hora del build, así que apt pedía al espejo los cambios desde esa hora, no recibía ninguno y usaba las listas vencidas. Los archivos de una imagen conservan la fecha que tienen en ella, como con Docker. Esto detenía todos los builds de Ruby y Elixir que instalan paquetes, y los de Python con librerías del sistema. Los detalles están en la decisión D31.
+- Un home que conserva sus archivos entre builds todavía tiene imágenes desempaquetadas por una versión anterior. Borra la carpeta `rootfs` del home, o la de `LAYERPACK_ROOTFS`, sin builds en curso.
+
 ## [0.6.0](https://github.com/olimpiacloud/layerpack/releases/tag/v0.6.0) - 2026-12-25
 
 Los rebuilds conservan los pasos que agregas en `layerpack.json`, y un sitio estático puede responder `304`. Un cambio requiere tu atención antes de actualizar: un paso que agregas ya no ve la app salvo que la pida. Los detalles están en las decisiones D29 y D30.

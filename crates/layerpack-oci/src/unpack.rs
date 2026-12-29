@@ -6,6 +6,7 @@ use std::io::{BufReader, Read, Write};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Component, Path, PathBuf};
+use std::time::{Duration, UNIX_EPOCH};
 
 fn safe_join(root: &Path, rel: &str) -> Option<PathBuf> {
     let mut out = root.to_path_buf();
@@ -64,6 +65,8 @@ pub fn unpack_plain<R: Read>(reader: R, dest: &Path) -> Result<u64> {
 /// `dotnet/sdk` or `ruby` image to 1-2 GiB.
 pub const MAX_UNPACKED: u64 = 32 << 30;
 pub const MAX_ENTRIES: u64 = 2_000_000;
+
+const OLDEST_DATE: u64 = 315_532_800;
 
 fn remember_dir(modes: &mut Vec<(PathBuf, u32)>, index: &mut HashMap<PathBuf, usize>, path: &Path, mode: u32) {
     match index.get(path) {
@@ -184,6 +187,12 @@ fn unpack<R: Read>(reader: R, dest: &Path, whiteouts: bool, limit: u64, max_entr
                         libc::fchmod(fd, e.mode & 0o7777);
                     }
                 }
+                if whiteouts
+                    && e.mtime >= OLDEST_DATE
+                    && let Some(date) = UNIX_EPOCH.checked_add(Duration::from_secs(e.mtime))
+                {
+                    let _ = f.set_modified(date);
+                }
                 drop(f);
             }
             Kind::Symlink => {
@@ -290,6 +299,32 @@ mod tests {
         assert_eq!(std::fs::read(base.join("d/.wh..wh..opq")).unwrap(), b"opq");
         assert!(!Path::new("/etc/pwned").exists());
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn files_of_an_image_keep_their_date() {
+        let base = tempfile::tempdir().unwrap();
+        let mut tw = TarWriter::new(Vec::new());
+        tw.file_bytes("undated", 0o644, b"x").unwrap();
+        tw.set_mtime(1_766_000_000, 0);
+        tw.file_bytes("lists/InRelease", 0o644, b"x").unwrap();
+        tw.set_mtime(u64::MAX >> 1, 0);
+        tw.file_bytes("absurd", 0o644, b"x").unwrap();
+        tw.set_mtime(1_766_000_000, 5);
+        tw.file_bytes("extended", 0o644, b"x").unwrap();
+        let mut data = tw.finish().unwrap();
+        let header = data.windows(9).position(|w| w == b"extended\0").unwrap();
+        data[header + 136..header + 147].fill(b'0');
+        let (image, plain) = (base.path().join("image"), base.path().join("plain"));
+        unpack_for_overlay(std::io::Cursor::new(&data), &image).unwrap();
+        unpack_plain(std::io::Cursor::new(&data), &plain).unwrap();
+        let date = |path: PathBuf| std::fs::metadata(path).unwrap().modified().unwrap();
+        let dated = UNIX_EPOCH + Duration::from_secs(1_766_000_000);
+        assert_eq!(date(image.join("lists/InRelease")), dated);
+        assert_eq!(date(image.join("extended")), dated);
+        assert!(date(image.join("undated")) > dated);
+        assert!(image.join("absurd").exists());
+        assert!(date(plain.join("lists/InRelease")) > dated);
     }
 
     #[test]

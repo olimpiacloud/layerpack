@@ -45,6 +45,7 @@
   },
   "railpack": {
     "dotnet-cli#1": "Wants .NET 8.0.11. Layerpack uses the latest 8.0, which has the security fixes",
+    "elixir-phoenix#0": "Its locked tailwind 0.2.2 accepts certificate chains of up to two intermediates, and the one of github.com is longer now",
     "php-symfony#0": "The app works. The test waits for a line that only Railpack's start script prints",
     "zig#0": "Layerpack does not build this language"
   },
