@@ -278,4 +278,4 @@ Same model as D22: the repo, its lockfiles, configs and `-e` variables belong to
 - A time before 1980 is taken as no date, and the file keeps the time of the unpacking. Layerpack writes its own layers with time 0, and a step that zips such a file fails (`ZIP does not support timestamps before 1980`). A time the filesystem refuses is ignored.
 - Only image layers. An app cache keeps the time of the unpacking, and folders and links are not dated: nothing was found that reads them.
 - The images Layerpack builds do not change: their tar headers have time 0 (D29 is the exception), whatever the files say on disk.
-- Open: a home that keeps `rootfs` between builds has the images an earlier version unpacked, with the wrong times, until they are collected or the tag moves.
+- Open: a home that keeps `rootfs` between builds has the images an earlier version unpacked, with the wrong times, until they are collected, and a newer image that shares the layer takes it as it is.
