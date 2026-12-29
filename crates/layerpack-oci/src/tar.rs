@@ -260,6 +260,7 @@ pub struct Entry {
     pub link: String,
     pub uid: u32,
     pub gid: u32,
+    pub mtime: u64,
 }
 
 /// A path that a tar stream already had. Kept as its own type so the build classifies it as a Layerpack bug.
@@ -501,6 +502,7 @@ impl<R: Read> TarReader<R> {
             let mode = parse_num(&h[100..108]) as u32;
             let uid = parse_num(&h[108..116]) as u32;
             let gid = parse_num(&h[116..124]) as u32;
+            let mtime = parse_num(&h[136..148]);
             let kind = match flag {
                 b'0' | 0 | b'7' => Kind::File,
                 b'5' => Kind::Dir,
@@ -529,6 +531,7 @@ impl<R: Read> TarReader<R> {
                 link,
                 uid,
                 gid,
+                mtime,
             }));
         }
     }
